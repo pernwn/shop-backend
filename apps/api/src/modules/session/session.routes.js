@@ -46,3 +46,24 @@ sessionRouter.get("/me", async (req, res) => {
     
     res.json(data);
 });
+
+// PATCH /session/preferences
+sessionRouter.patch("/preferences", async (req, res) => { 
+    const sessionId = req.header("x-session-id");
+    if (!sessionId) return res.status(500).json({ error: "Missing x-session-id header" });
+    
+    const preferences = req.body;
+    if (!preferences || typeof preferences !== "object") {
+        return res.status(400).json({ error: "Preferences must be an object" }); 
+    }
+
+    const { data, error } = await adminClient
+        .from("chat_session")
+        .update({ preferences })
+        .eq("id", sessionId)
+        .select("preferences")
+        .single();
+
+    if (error) return res.status(500).json({ error: error.message });
+    res.json({ preferences: data.preferences });
+});   
