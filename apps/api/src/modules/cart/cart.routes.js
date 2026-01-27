@@ -52,3 +52,46 @@ cartRouter.get("/", async (req, res) => {
 });
 
 // POST /cart/items => add item to cart
+cartRouter.post("/items", async (req, res) => {
+    const { productId, qty } = req.body ?? {};
+    if (!productId || !Number.isInteger(qty) || qty <= 0) {
+        return res.status(400).json({ error: "Body must be { productId, qty>0 }" });
+    }
+
+    const userId = req.user.id;
+
+    //ensure active cart
+    const { data: cart } = await adminClient
+        .from("carts")
+        .select("*")
+        .eq("user_id", userId)
+        .eq("status", "active")
+        .maybeSingle();
+
+    if (!cart) return res.status(409).json({ error: "No active cart. POST /cart first to create one." });
+
+    //get product price snapshot
+    const { data: product, error: prodErr } = await adminClient
+        .from("products")
+        .select("id, price_cents, active")
+        .eq("id", productId)
+        .single();
+
+    if (prodErr || !product?.active) return res.status(404).json({ error: "Product not found" });
+
+    //upsert cart item
+    const { data, error } = await adminClient
+        .from("cart_items")
+        .upsert({
+            cart_id: cart.id,
+            product_id: productId,
+            qty,
+            price_snapshot_cents: product.price_cents,
+        })
+        .select()
+        .single();
+
+    if (error) return res.status(500).json({ error: error.message });
+    res.status(201).json(data);
+
+});
