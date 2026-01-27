@@ -7,6 +7,7 @@ import { adminRouter } from "./modules/admin/admin.routes.js";
 import { chatRouter } from "./modules/chat/chat.routes.js";
 import { sessionRouter } from "./modules/session/session.routes.js";
 import { cartRouter } from "./modules/cart/cart.routes.js";
+import { checkoutRouter } from "./modules/checkout/checkout.routes.js";
 
 const PORT = env.port;
 
@@ -23,6 +24,7 @@ server.use("/products", productsRouter);
 server.use("/chat", chatRouter);
 server.use("/session", sessionRouter);
 server.use("/cart", requireAuth, cartRouter);
+server.use("/checkout", requireAuth, checkoutRouter);
 
 server.listen(PORT, () => {
     console.log(`API server listening on port http://localhost:${PORT}`);
